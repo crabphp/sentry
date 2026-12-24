@@ -59,6 +59,14 @@ final class Event
         if ($extra !== []) {
             $payload['extra'] = $extra;
         }
+        // An error often quotes the bytes it failed on. What JSON cannot hold would lose the whole report.
+        array_walk_recursive($payload, static function (mixed &$value): void {
+            if (is_string($value)) {
+                $value = mb_scrub($value, 'UTF-8');
+            } elseif (is_float($value) && !is_finite($value)) {
+                $value = (string) $value;
+            }
+        });
         return $payload;
     }
 

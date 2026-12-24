@@ -39,6 +39,23 @@ final class ReporterTest extends TestCase
         self::assertSame(\RuntimeException::class, $body['exception']['values'][0]['type']);
     }
 
+    public function testAnErrorThatQuotesBytesJsonCannotHoldIsStillReported(): void
+    {
+        $http = new FakeClient(['POST ' . self::URL => FakeClient::response(200, [])]);
+        $this->reporter($http)->report(LogLevel::ERROR, "Bad \xff bytes", [
+            'exception' => new \RuntimeException("Duplicate entry '\x80\xfe' for key"),
+            'ratio' => NAN,
+            'name' => 'Zoë',
+        ]);
+
+        $sent = $http->sent('POST ' . self::URL);
+        self::assertCount(1, $sent);
+        $body = json_decode((string) $sent[0]->getBody(), true, flags: JSON_THROW_ON_ERROR);
+        self::assertSame('Bad ? bytes', $body['message']['formatted']);
+        self::assertSame("Duplicate entry '??' for key", $body['exception']['values'][0]['value']);
+        self::assertSame(['ratio' => 'NAN', 'name' => 'Zoë'], $body['extra']);
+    }
+
     public function testInsideAWorkerTheCallerDoesNotWaitForTheTracker(): void
     {
         $http = new FakeClient(['POST ' . self::URL => FakeClient::response(200, [])]);
