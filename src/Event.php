@@ -64,7 +64,8 @@ final class Event
             if (is_string($value)) {
                 $value = mb_scrub($value, 'UTF-8');
             } elseif (is_float($value) && !is_finite($value)) {
-                $value = (string) $value;
+                // Not a cast, which PHP 8.5 warns of.
+                $value = var_export($value, true);
             }
         });
         return $payload;
@@ -120,6 +121,8 @@ final class Event
             }
             if (is_bool($value)) {
                 $replace['{' . $key . '}'] = $value ? 'true' : 'false';
+            } elseif (is_float($value) && !is_finite($value)) {
+                $replace['{' . $key . '}'] = var_export($value, true);
             } elseif (is_string($value) || is_int($value) || is_float($value) || $value instanceof \Stringable) {
                 $replace['{' . $key . '}'] = (string) $value;
             }
